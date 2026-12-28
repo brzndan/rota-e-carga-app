@@ -60,7 +60,7 @@ body.mob #goals.cel{display:block;padding:4px 8px;top:52px;border-radius:10px}#g
 .sons{display:grid;gap:8px;margin:4px 0 12px}.sl{display:flex;align-items:center;gap:10px}.sl b{width:92px}.sl input{flex:1;min-width:0;height:34px;accent-color:#d99a1c;touch-action:none}.sl button{min-width:46px;min-height:40px;padding:4px}
 #cover{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(34,48,30,.55);z-index:6;padding:16px}
 .count{margin-left:auto;background:#c0392b;color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;font-size:15px;white-space:nowrap}
-.card0{max-width:380px;padding:22px}.card0 h1{font-size:33px;margin-bottom:4px}.card0 p{color:var(--mut);margin-bottom:10px}.card0 ul{margin:0 0 14px 18px;line-height:1.6}.card0 button{font-size:18px;padding:9px 20px}
+.card0{max-width:380px;padding:22px;max-height:100%;overflow:auto}.card0 h1{font-size:33px;margin-bottom:4px}.card0 p{color:var(--mut);margin-bottom:10px}.card0 ul{margin:0 0 14px 18px;line-height:1.6}.card0 button{font-size:18px;padding:9px 20px}
 .warn{display:none;background:#ffe9b0;border:1.5px solid #d99a00;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-weight:700;font-size:15px}
 #panel{position:fixed;left:8px;top:8px;width:min(430px,48vw);height:calc(100% - 76px);overflow:auto;padding:12px;display:none;z-index:3}
 #panel.right{left:auto;right:8px}#goals.left{right:auto;left:8px}
@@ -98,7 +98,7 @@ body.mob #toast{top:190px}
 <section id="panel" class="box"></section>
 <script>
 "use strict";
-const VERSAO=113;
+const VERSAO=116;
 // no aplicativo: se a memória do jogo vier vazia (troca de versão), volta a cópia guardada pelo próprio app
 try{if(window.Ponte&&!localStorage.getItem("rota-e-carga-v24")){const c=JSON.parse(Ponte.copia()||"null");for(const k in c||{})localStorage.setItem(k,c[k]);}}catch(e){}
 window.guardaCopia=()=>{try{if(window.Ponte&&localStorage.getItem("rota-e-carga-v24")){const c={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);c[k]=localStorage.getItem(k);}Ponte.guarda(JSON.stringify(c));}}catch(e){}};
@@ -3091,6 +3091,8 @@ function tools(){const box=$("tools");box.textContent="";const mob=isMob(),TR=["
    tool=on?null:k;mode=tool==="build"?"build":null;draft=sel=null;panel();
    if(tool&&k!=="build")toast(k==="lane"?"Toque em uma rua ou rotatória":k==="h"?"Toque no cruzamento (de novo para virar o eixo)":"Toque no cruzamento",3);};}}
 const TESTES=false; // versão de venda: trocar para false
+const SITE=false; // página na internet: trocar para true
+const CONTA="https://spiral-mediumslateblue-caribou-97.hostingersite.com/conta.php",ONDE="apk"; // contador de jogadores: endereço e de onde vem (teste, amigos, apk)
 function menu(){sel=mode=draft=tool=null;panel();const p=$("panel");p.style.display="block";p.style.height="auto";
  const head=add(p,"div","",{className:"head"});add(head,"h2","Menu");head.append(btn("✕",0,()=>panel()));
  const row=add(p,"div","",{className:"row"});
@@ -3100,9 +3102,28 @@ function menu(){sel=mode=draft=tool=null;panel();const p=$("panel");p.style.disp
  {const s=el("div","",{className:"sons"});row.before(s);for(const[nm,k,on,liga]of[["🎵 Música",()=>volM,()=>musicOn,v=>{musicOn=v;lsG("rc-musica",v?"1":"0");}],["🔔 Efeitos",()=>volE,()=>efOn,v=>{efOn=v;lsG("rc-efeitos",v?"1":"0");}]]){const l=add(s,"div","",{className:"sl"}),mus=nm[1]!=="🔔"&&/Música/.test(nm);add(l,"b",nm);const r=add(l,"input","",{type:"range",min:0,max:100,value:Math.round(k()*100)}),m=add(l,"button",on()?"🔊":"🔇",{title:"Ligar ou desligar"});r.setAttribute("aria-label",nm);
   const ap=()=>{m.textContent=on()?"🔊":"🔇";r.style.opacity=on()?1:.45;if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}if(AC){AC.resume?.();canais();}};
   r.oninput=()=>{const v=r.value/100;if(mus){volM=v;lsG("rc-volm",v);}else{volE=v;lsG("rc-vole",v);}if(v>0&&!on())liga(true);ap();};r.onchange=()=>{if(!mus)sfx.ding();};m.onclick=()=>{liga(!on());ap();if(!mus&&on())sfx.ding();};r.style.opacity=on()?1:.45;}}
- if(TESTES){const l=el("div","",{className:"ldc"});p.append(l);l.append(btn("📤 Mostrar minha cidade ao Claude",0,()=>ldManda("botao"),"main"));add(l,"span",LD.st||"Ligando…",{className:"mut ld"});}
- {const v=add(p,"div","",{className:"row"});add(v,"span","Versão "+VERSAO,{className:"mut"});if(window.Ponte)v.append(btn("Procurar atualização",0,()=>Ponte.procura()));}
+ if(TESTES&&!window.claude&&!window.Ponte){const l=add(p,"div","",{className:"row"});l.append(btn("💾 Salvar cidade em arquivo",0,guardaArq),btn("📂 Abrir cidade de arquivo",0,abreArq));}
+ if(TESTES&&window.claude){const l=el("div","",{className:"ldc"});p.append(l);l.append(btn("📤 Mostrar minha cidade ao Claude",0,()=>ldManda("botao"),"main"));add(l,"span",LD.st||"Ligando…",{className:"mut ld"});}
+ {const v=add(p,"div","",{className:"row"});add(v,"span","Versão "+VERSAO,{className:"mut"});if(window.Ponte)v.append(btn("Procurar atualização",0,()=>Ponte.procura()));if(CONTA)v.append(btn("Apelido: "+(lsL("rc-ap")||"nenhum"),0,()=>{panel();pedeAp();}));if(SITE){v.append(btn("Procurar atualização",0,()=>novaV(1)));if(document.fullscreenEnabled&&!matchMedia("(display-mode:fullscreen)").matches)v.append(btn(document.fullscreenElement?"Sair da tela cheia":"Tela cheia",0,()=>{panel();document.fullscreenElement?document.exitFullscreen():cheia();},"main"));}}
  const b=btn("Recomeçar",0,()=>{if(b.dataset.ok){reset();save();panel();cover("new");}else{b.dataset.ok=1;b.textContent="Toque de novo para apagar tudo";}});row.append(b);aim();}
+/* ---------- contador de jogadores: código sorteado por aparelho, apelido se a pessoa quiser ---------- */
+const lsL=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+let CTs=0,CTe=false;const CTid=(()=>{if(!CONTA)return"";let d=lsL("rc-id");if(!/^[a-z0-9]{16}$/.test(d||"")){d=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join("");lsG("rc-id",d);}return d;})();
+function conta(f){if(!CONTA||!S||CTe&&!f)return;const s=CTs,t=JSON.stringify({id:CTid,o:ONDE,ap:lsL("rc-ap")||"",v:VERSAO,et:Math.min(S.region,LAST),st:S.step,d:isDedo()?"cel":"pc",s,f:f?1:0});
+ if(f){if(navigator.sendBeacon&&navigator.sendBeacon(CONTA,t))CTs=0;return;}CTe=true;fetch(CONTA,{method:"POST",body:t}).then(r=>{if(r.ok)CTs=Math.max(0,CTs-s);}).catch(()=>{}).finally(()=>{CTe=false;});}
+if(CONTA){setInterval(()=>{if(!document.hidden&&speed&&$("cover").style.display!=="flex")CTs++;},1000);setInterval(()=>{if(!document.hidden)conta();},30000);setTimeout(conta,2500);document.addEventListener("visibilitychange",()=>conta(document.hidden));}
+function campoAp(pai){const l=add(pai,"label","");l.style.cssText="display:grid;gap:4px;margin:4px 0 10px";add(l,"b","Seu apelido (opcional)");const i=add(l,"input","",{type:"text",maxLength:20,value:lsL("rc-ap")||"",autocomplete:"off"});i.style.cssText="font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);width:100%";add(l,"span","Quem fez o jogo vê seu apelido e seu progresso.",{className:"mut"}).style.fontSize="13px";return()=>{lsG("rc-ap",i.value.trim());conta();};}
+function pedeAp(){if(document.getElementById("apx"))return;const f=add(document.body,"div","",{id:"apx",className:"box"});f.style.cssText="position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:98;padding:16px;width:min(340px,90vw)";const g=campoAp(f),ok=()=>{g();f.remove();};const r=add(f,"div","",{className:"row"});r.append(btn("Pronto",0,ok,"main"));f.onkeydown=e=>{if(e.key==="Enter")ok();};}
+/* ---------- página na internet: tela cheia, aviso de versão nova, cidade em arquivo ---------- */
+function cheia(){try{document.documentElement.requestFullscreen({navigationUI:"hide"}).catch(()=>{});}catch(e){}}
+let vUlt=performance.now();
+async function novaV(eu){if(!SITE)return;vUlt=performance.now();let v=0;try{v=+(await(await fetch("versao.txt?t="+Date.now(),{cache:"no-store"})).text());}catch(e){}
+ if(!v)return void(eu&&toast("Sem internet para procurar agora"));if(v<=VERSAO)return void(eu&&toast("Você já está na versão mais nova"));if(document.getElementById("nvv"))return;
+ const f=add(document.body,"div","",{id:"nvv",className:"box"});f.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;padding:16px;display:grid;gap:10px;width:min(320px,88vw)";add(f,"b","Atualização "+v+" disponível");add(f,"span","Sua cidade continua de onde está.");
+ const r=add(f,"div","",{className:"row"});r.append(btn("Atualizar agora",0,()=>{save();location.reload();},"main"),btn("Depois",0,()=>f.remove()));}
+if(SITE)document.addEventListener("visibilitychange",()=>{if(!document.hidden&&performance.now()-vUlt>6e5)novaV(0);});
+function guardaArq(){const c=save(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({S,cena:c&&JSON.parse(c)})],{type:"application/json"}));a.download="cidade-v"+VERSAO+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);}
+function abreArq(){const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.S||!d.S.fac||!d.S.roads)throw 0;save=()=>null;localStorage.setItem(KEY,JSON.stringify(d.S));if(d.cena)localStorage.setItem(KCENA,JSON.stringify(d.cena));else localStorage.removeItem(KCENA);location.reload();}catch(e){toast("Esse arquivo não é uma cidade do jogo");}};i.click();}
 function applyTool(o){
  if(tool==="lane"&&o&&o.type==="node"){if(S.ctrl[o.id]!=="round")return toast("No cruzamento, a faixa extra só vale em rotatória");if((S.wide||{})[o.id])return toast("Essa rotatória já tem faixa extra");return buy(300,()=>setCtrl(o.id,"round",2));}
  if(tool==="lane"){if(!o||o.type!=="road")return;const e=edges[o.id];if(fis(e)>1)return toast("Já está duplicada");if(acesso(e))return toast("O acesso da rodovia não duplica.");return buy(lanePrice(e),()=>{addLane(e);});}
@@ -3186,7 +3207,7 @@ function refresh(){if(S.exM&&$("cover").style.display==="none"){toast("O trem, o
  for(const f of info)f();
 }
 const ks_=()=>Object.keys(goals()).length,SHORT={trem:"Trem",aero:"Aerop.",loja:"Loja",industria:"Indústria",pregos:"Pregos",porto:"Porto",obra:"Constr.",restaurante:"Restaur.",moveis:"Marcen."};
-addEventListener("keydown",e=>{if(ed){if(e.key==="Escape")edFim(false);else if(e.key==="Enter")edFim(true);return;}if(tr||od||lx){if(e.key==="Escape")tr?fimTraco(false):od?fimOnda(0):fimLig(0);return;}if(e.key==="Escape"){sel=mode=draft=tool=null;panel();}const i={" ":0,"1":1,"2":2,"3":3}[e.key];if(i!==undefined){e.preventDefault();$("speeds").children[i].click();}});
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type==="text")return;if(ed){if(e.key==="Escape")edFim(false);else if(e.key==="Enter")edFim(true);return;}if(tr||od||lx){if(e.key==="Escape")tr?fimTraco(false):od?fimOnda(0):fimLig(0);return;}if(e.key==="Escape"){sel=mode=draft=tool=null;panel();}const i={" ":0,"1":1,"2":2,"3":3}[e.key];if(i!==undefined){e.preventDefault();$("speeds").children[i].click();}});
 for(const[l,v]of[["❚❚",0],["1x",1],["2x",2],["4x",4]]){const b=el("button",l,{className:v===1?"on":""});b.onclick=v?()=>setSpeed(v):()=>setSpeed(speed?0:velA());if(v>1)b.className="desk";if(v===1)b.className="on desk";$("speeds").append(b);}
 const cyc=el("button","1x",{className:"cyc",title:"Velocidade"});cyc.onclick=()=>setSpeed(speed?speed===1?2:speed===2?4:1:velA());$("speeds").append(cyc);
 {const v=el("button","⛶",{title:"Ver a cidade toda"});v.onclick=fitAll;$("speeds").append(v);}
@@ -3324,10 +3345,11 @@ function cover(kind,prize){
   box.append(el("button",rev?"Fechar":"Continuar",{className:"main contn",onclick:close}));return;}
  add(box,"h1","Rota e Carga");add(box,"p","Produza, transporte e faça a cidade crescer. A cada partida, uma cidade diferente.");
  const ul=add(box,"ul");for(const t of["Cada local pede um número de entregas por minuto.","Mantenha todas as metas ao mesmo tempo para subir de nível. A cada etapa abre um local novo e as metas aumentam.","Como chegar lá é com você: caminhões, melhorias, rotas e ruas."])add(ul,"li",t);
+ let guardaAp=()=>{};if(CONTA&&(lsL("rc-ap")===null||kind==="start"&&!load()))guardaAp=campoAp(box);
  const saved=kind!=="new"&&!!load(),row=add(box,"div","",{className:"row"});
- if(saved){row.append(el("button","Continuar",{className:"main",onclick:go}));
+ if(saved){row.append(el("button","Continuar",{className:"main",onclick:()=>{guardaAp();go();}}));
   const n=el("button","Novo jogo");n.onclick=()=>{if(n.dataset.ok){reset();save();panel();cover("new");}else{n.dataset.ok=1;n.textContent="Apagar o progresso?";}};row.append(n);return;}
- const play=t=>()=>{S.tut=t;save();refresh();go();};
+ const play=t=>()=>{guardaAp();if(SITE&&isDedo())cheia();S.tut=t;save();refresh();go();};
  row.append(el("button","Jogar",{className:"main",onclick:play(false)}),el("button","Jogar com tutorial",{onclick:play(true)}));}
 /* ---------- linha direta (só na versão de teste): manda a cidade exata para um lugar privado do próprio artefato, para o Claude abrir igual ---------- */
 let LD={db:null,st:"",ocup:false,ult:0,txt:null};
@@ -3358,7 +3380,7 @@ function start(data){frame();const s=(data&&data.S)||load();let c=null;if(s)try{
  requestAnimationFrame(loop);setInterval(()=>{if(speed)save();},6000);
  // avisa o aplicativo que esta versão abriu bem: 40 quadros desenhados sem erro
  if(window.Ponte){let k=0,u=-1;const q=()=>{if(quadros!==u){u=quadros;k++;}if(k>=40)return void Ponte.pronto();requestAnimationFrame(q);};q();}
- if(ok&&S.clock>1){setSpeed(c.sp);if(document.hidden)sai();}else if(!data?.S)cover("start");}
+ if(ok&&S.clock>1){setSpeed(c.sp);if(document.hidden)sai();}else if(!data?.S)cover("start");if(CONTA&&lsL("rc-ap")===null&&$("cover").style.display!=="flex")setTimeout(pedeAp,1500);}
 // botão voltar do Android: fecha o que está aberto. Devolve 1 se fechou algo
 window.voltarJogo=()=>{try{if(lx){fimLig(0);return 1;}if(od){fimOnda(0);return 1;}if(ed){edFim(false);return 1;}if(tr){fimTraco(false);return 1;}if(sel||tool||mode){sel=mode=draft=tool=null;panel();return 1;}}catch(e){}return 0;};
 window.claude?.hot?.snapshot(()=>{const c=save();return{S,cena:c};});

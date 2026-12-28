@@ -1,11 +1,12 @@
 {
- "versao": 115,
+ "versao": 116,
  "casca": 6,
- "arquivo": "jogo-115.html",
- "tamanho": 577000,
- "sha256": "157e6354898c3b433b5dac61c1a023651bfb4ffaafb93b6c7a87c4ee4813bb70",
+ "arquivo": "jogo-116.html",
+ "tamanho": 579595,
+ "sha256": "1624161de3a9038db950eb737530a2df89c652bf70897dd95cd6c9a536d974d8",
  "novidades": [
-  "Atualização automática no aplicativo"
+  "Apelido do jogador",
+  "Capa rola em tela baixa"
  ],
  "apk": "https://raw.githubusercontent.com/brzndan/rota-e-carga-app/main/RotaECarga.apk"
 }
