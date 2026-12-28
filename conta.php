@@ -1,7 +1,8 @@
 <?php
 // recebe o sinal do jogo aberto. Não guarda IP.
 header('Access-Control-Allow-Origin: *');header('Cache-Control: no-store');
-if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);exit;}
+// abrir no navegador só diz se está funcionando
+if($_SERVER['REQUEST_METHOD']!=='POST'){require __DIR__.'/base.php';header('Content-Type: text/plain; charset=utf-8');try{echo banco()->query('SELECT 1 FROM jog WHERE ap<>\'\' AND seg>0 LIMIT 1')->fetch()?'funcionando':'vazio';}catch(Throwable $e){echo 'erro';}exit;}
 $d=json_decode((string)file_get_contents('php://input',false,null,0,1500),true);
 if(!is_array($d)||!is_string($d['id']??0)||!preg_match('/^[a-z0-9]{16}$/D',$d['id'])||!in_array($d['o']??'',['teste','amigos','apk'],true)){http_response_code(400);exit;}
 require __DIR__.'/base.php';
