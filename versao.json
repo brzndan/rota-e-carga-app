@@ -1,0 +1,11 @@
+{
+ "versao": 115,
+ "casca": 6,
+ "arquivo": "jogo-115.html",
+ "tamanho": 577000,
+ "sha256": "157e6354898c3b433b5dac61c1a023651bfb4ffaafb93b6c7a87c4ee4813bb70",
+ "novidades": [
+  "Atualização automática no aplicativo"
+ ],
+ "apk": "https://raw.githubusercontent.com/brzndan/rota-e-carga-app/main/RotaECarga.apk"
+}
