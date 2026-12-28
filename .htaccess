@@ -1,5 +1,6 @@
 AddType application/manifest+json .webmanifest
 RedirectMatch 404 /\.git
+RedirectMatch 404 /base\.php
 <IfModule mod_headers.c>
 Header set X-Robots-Tag "noindex"
 <FilesMatch "\.(html|txt|webmanifest)$">
