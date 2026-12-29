@@ -2,7 +2,8 @@
 // painel dos jogadores: só abre com a chave (guardada fora da pasta pública, embaralhada)
 header('Cache-Control: no-store');header('X-Robots-Tag: noindex');header('Referrer-Policy: no-referrer');header('X-Frame-Options: DENY');
 $h=trim((string)@file_get_contents(getenv('RC_CHAVE')?:dirname(__DIR__).'/rc-painel.txt'));$ok=fn($k)=>strlen($h)===64&&is_string($k)&&hash_equals($h,hash('sha256',$k));
-if($ok($_GET['k']??null)){setcookie('rcp',$_GET['k'],['expires'=>time()+31536000,'path'=>'/','secure'=>!getenv('RC_CHAVE'),'httponly'=>true,'samesite'=>'Strict']);header('Location: painel.php');exit;}
+// Lax, não Strict: com Strict o navegador não devolve o cookie quando o link é clicado em outro site
+if($ok($_GET['k']??null)){setcookie('rcp',$_GET['k'],['expires'=>time()+31536000,'path'=>'/','secure'=>!getenv('RC_CHAVE'),'httponly'=>true,'samesite'=>'Lax']);$_COOKIE['rcp']=$_GET['k'];}
 if(!$ok($_COOKIE['rcp']??null)){http_response_code(404);exit('Página não encontrada');}
 require __DIR__.'/base.php';$b=banco();$t=time();$e=fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
 $csrf=hash('sha256','apagar'.$_COOKIE['rcp']);
@@ -29,4 +30,4 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}nav a{padding:8px 14p
 <div class="b"><h2>Em que etapa estão</h2><?php if(!$E)echo '<p class=m>Ninguém jogou ainda.</p>';echo '<div class="et">';foreach($E as $k=>[$n,$p])echo "<span>Etapa $k</span><i style=\"width:".round($n/$me*100)."%\"></i><span>$n".($p?" <span class=m>($p parou)</span>":'').'</span>';echo '</div>';?></div></div>
 <div class="b w"><h2>Lista</h2><?php if(!$J)echo '<p class=m>Quando alguém abrir o jogo, aparece aqui.</p>';else{?><table><tr><th>Jogador<th>Situação<th>Última vez<th>Tempo jogado<th>Etapa<th>Visitas<th>Desde<th>Onde<th>Versão<th></tr>
 <?php foreach($J as $j){[$s,$k]=$sit($j);echo '<tr><td><b>'.($j['ap']!==''?$e($j['ap']):'Jogador '.$j['n'])."</b><td><span class=\"s $k\">$s</span><td>".$qd($j['ult']).'<td>'.$dur($j['seg']).'<td>'.$j['et'].' (meta '.($j['st']+1).')<td>'.$j['vis'].'<td>'.date('d/m/y',$j['cria']).'<td>'.$OR[$j['o']].', '.($j['d']==='cel'?'celular':'PC').'<td>'.$j['v'].'<td><form method="post"><input type="hidden" name="c" value="'.$csrf.'"><input type="hidden" name="n" value="'.$j['n'].'"><button>Apagar</button></form></tr>';}?></table><?php }?></div>
-<script>let m=0;for(const b of document.querySelectorAll('form button'))b.onclick=e=>{if(!b.dataset.k){e.preventDefault();b.dataset.k=1;b.textContent='Confirmar';m=1;setTimeout(()=>{b.textContent='Apagar';delete b.dataset.k;m=0;},4000);}};setInterval(()=>{if(!document.hidden&&!m)location.reload();},30000);</script></body></html>
+<script>if(location.search.includes('k='))history.replaceState(0,'','painel.php');let m=0;for(const b of document.querySelectorAll('form button'))b.onclick=e=>{if(!b.dataset.k){e.preventDefault();b.dataset.k=1;b.textContent='Confirmar';m=1;setTimeout(()=>{b.textContent='Apagar';delete b.dataset.k;m=0;},4000);}};setInterval(()=>{if(!document.hidden&&!m)location.reload();},30000);</script></body></html>
