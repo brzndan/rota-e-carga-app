@@ -104,7 +104,7 @@ body.mob #toast{top:190px}
 <section id="panel" class="box"></section>
 <script>
 "use strict";
-const VERSAO=118;
+const VERSAO=119;
 // no aplicativo: se a memória do jogo vier vazia (troca de versão), volta a cópia guardada pelo próprio app
 try{if(window.Ponte&&!localStorage.getItem("rota-e-carga-v24")){const c=JSON.parse(Ponte.copia()||"null");for(const k in c||{})localStorage.setItem(k,c[k]);}}catch(e){}
 window.guardaCopia=()=>{try{if(window.Ponte&&localStorage.getItem("rota-e-carga-v24")){const c={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);c[k]=localStorage.getItem(k);}Ponte.guarda(JSON.stringify(c));}}catch(e){}};
@@ -905,13 +905,16 @@ const iniPts=(e,l)=>e.lanes<2&&e.ps?lanePts(e,0,e.F0,e.F0+4,l):lanePts(e,l,e.F0,
 // anel com várias faixas, em espiral: quem sai na próxima rua anda por fora; quem vai mais longe entra por dentro e vai
 // passando para fora a cada rua que deixa para trás. Assim ninguém cruza a faixa do vizinho na hora de sair
 const smA=(a,b,x)=>{const t=clamp(0,1,(x-a)/(b-a));return t*t*(3-2*t);};
-function anelPath(n,G,P,d1,Q,d2,dentro){const c=N[n],M=G.rs.length-1,vol=x=>((x%6.28319)+6.28319)%6.28319,a0=Math.atan2(P[1]-c[1],P[0]-c[0]),a1=Math.atan2(Q[1]-c[1],Q[0]-c[0]);let sw=vol(a0-a1);if(sw<.3)sw+=6.28319;
+// faixa do anel que o jogador escolheu para cada faixa de entrada e cada saída (0 = de fora). Quem tem faixa escolhida anda nela até a saída
+const anelFx=(n,ea,l,xb)=>{const a=ruleOf(n).an,k=a&&a[ea]&&a[ea][l]&&a[ea][l][xb];return k===undefined||k===null||k===false?undefined:Math.min(k,(rg(n).rs||[0]).length-1);};
+function poeAnel(e,l,xb,k){const n=e.b,an=JSON.parse(JSON.stringify(ruleOf(n).an||{})),A=an[e.a]=an[e.a]||{},B=A[l]=A[l]||{};if(k===undefined)delete B[xb];else B[xb]=k;if(!Object.keys(B).length)delete A[l];if(!Object.keys(A).length)delete an[e.a];setRule(n,{an});}
+function anelPath(n,G,P,d1,Q,d2,dentro,fx,fora,lig){const c=N[n],M=G.rs.length-1,vol=x=>((x%6.28319)+6.28319)%6.28319,a0=Math.atan2(P[1]-c[1],P[0]-c[0]),a1=Math.atan2(Q[1]-c[1],Q[0]-c[0]);let sw=vol(a0-a1);if(sw<.3)sw+=6.28319;
  const X=adj[n].filter(e=>!e.exp).map(e=>{const p=ptOn(e.c,e.cum,Math.min(e.len,G.R));return vol(a0-Math.atan2(p[1]-c[1],p[0]-c[0]));}).filter(p=>p>.45&&p<sw-.45),so=!X.length&&sw<3.4;
- const idx=t=>{let k=so?0:dentro?1:0;for(const p of X)k+=1-smA(p-.42,p+.02,t);return Math.min(M,k);},rad=t=>{const k=M-idx(t),f=Math.floor(k),b=Math.min(M,f+1);return G.rs[f]+(G.rs[b]-G.rs[f])*(k-f);};
- const g0=Math.min(idx(0)<.5?.36:idx(0)<1.5?.48:.6,sw*.3),g1=Math.min(idx(sw)<.5?.36:.48,sw*.3),pt=t=>{const r=rad(t),a=a0-t;return[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r];},tg=t=>dirOf([pt(t-.01),pt(t+.01)]);
+ const idx=t=>{if(fx!==undefined)return fx;let k=so?0:dentro?1:0;for(const p of X)k+=lig?1-smA(p-.08,Math.min(p+.62,sw-.3),t):1-smA(p-.42,p+.02,t);return Math.min(fora?M-1:M,k);},rad=t=>{const k=M-idx(t),f=Math.floor(k),b=Math.min(M,f+1);return G.rs[f]+(G.rs[b]-G.rs[f])*(k-f);};
+ const g0=Math.min(idx(0)<.5?.36:idx(0)<1.5?.48:.6,sw*.3),g1=Math.min(idx(sw)<.5?.36:idx(sw)<1.5?.48:.62,sw*.3),pt=t=>{const r=rad(t),a=a0-t;return[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r];},tg=t=>dirOf([pt(t-.01),pt(t+.01)]);
  const A=pt(g0),B=pt(sw-g1),t1=tg(g0),t2=tg(sw-g1),h1=hyp(A[0]-P[0],A[1]-P[1])*.42,h2=hyp(B[0]-Q[0],B[1]-Q[1])*.42,inn=curve(P,[P[0]+d1[0]*h1,P[1]+d1[1]*h1],[A[0]-t1[0]*h1,A[1]-t1[1]*h1],A,8),k=Math.max(4,Math.ceil((sw-g0-g1)*G.rs[M]/6)),arc=[];
- for(let i=1;i<=k;i++)arc.push(pt(g0+(sw-g0-g1)*i/k));return{pts:[...inn,...arc,...curve(B,[B[0]+t2[0]*h2,B[1]+t2[1]*h2],[Q[0]-d2[0]*h2,Q[1]-d2[1]*h2],Q,8).slice(1)],join:so?1e9:cumOf(inn)[8]};}
-function ringPath(n,P,d1,Q,d2,dentro){if(rg(n).rs)return anelPath(n,rg(n),P,d1,Q,d2,dentro);const c=N[n],G=rg(n),wide=!!G.slip,a0=Math.atan2(P[1]-c[1],P[0]-c[0]),a1=Math.atan2(Q[1]-c[1],Q[0]-c[0]);
+ for(let i=1;i<=k;i++)arc.push(pt(g0+(sw-g0-g1)*i/k));return{pts:[...inn,...arc,...curve(B,[B[0]+t2[0]*h2,B[1]+t2[1]*h2],[Q[0]-d2[0]*h2,Q[1]-d2[1]*h2],Q,8).slice(1)],join:so&&!fx?1e9:cumOf(inn)[8]};}
+function ringPath(n,P,d1,Q,d2,dentro,fx,fora,lig){if(rg(n).rs)return anelPath(n,rg(n),P,d1,Q,d2,dentro,fx,fora,lig);const c=N[n],G=rg(n),wide=!!G.slip,a0=Math.atan2(P[1]-c[1],P[0]-c[0]),a1=Math.atan2(Q[1]-c[1],Q[0]-c[0]);
  let sw=((a0-a1)%6.28319+6.28319)%6.28319;if(sw<.3)sw+=6.28319;const slip=wide&&sw<2.1,r=slip?G.slip:G.r,g=Math.min((slip?.35:.62)*(G.r>35?.86:1),sw*.32);
  const R=a=>[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r],tg=a=>[Math.sin(a),-Math.cos(a)],A=R(a0-g),B=R(a0-sw+g),h1=hyp(A[0]-P[0],A[1]-P[1])*.42,h2=hyp(B[0]-Q[0],B[1]-Q[1])*.42,t1=tg(a0-g),t2=tg(a0-sw+g);
  const inn=curve(P,[P[0]+d1[0]*h1,P[1]+d1[1]*h1],[A[0]-t1[0]*h1,A[1]-t1[1]*h1],A,8),k=Math.max(3,Math.ceil((sw-2*g)*r/6)),arc=[];for(let i=1;i<=k;i++)arc.push(R(a0-g-(sw-2*g)*i/k));
@@ -919,8 +922,9 @@ function ringPath(n,P,d1,Q,d2,dentro){if(rg(n).rs)return anelPath(n,rg(n),P,d1,Q
 function bendPts(A,d1,B,d2){const X=d1[0]*d2[1]-d1[1]*d2[0],w=[B[0]-A[0],B[1]-A[1]];if(Math.abs(X)>.06){const t=(w[0]*d2[1]-w[1]*d2[0])/X,u=(w[0]*d1[1]-w[1]*d1[0])/X;
   if(t>3&&u<-3){const I=[A[0]+d1[0]*t,A[1]+d1[1]*t],k=.56;return curve(A,[A[0]+(I[0]-A[0])*k,A[1]+(I[1]-A[1])*k],[B[0]+(I[0]-B[0])*k,B[1]+(I[1]-B[1])*k],B,18);}}
  const h=hyp(...w)/3;return curve(A,[A[0]+d1[0]*h,A[1]+d1[1]*h],[B[0]-d2[0]*h,B[1]-d2[1]*h],B,18);}
-function connector(e1,P,d1,e2,l2){const q=iniPts(e2,l2),Q=q[0],d2=dirOf(q),n=e1.b;
- if(isRound(n)&&kindOf(n)==="j")return ringPath(n,P,d1,Q,d2,e2.lanes>1&&l2<e2.lanes/2);
+function connector(e1,P,d1,e2,l2,l1){const q=iniPts(e2,l2),Q=q[0],d2=dirOf(q),n=e1.b;
+ if(isRound(n)&&kindOf(n)==="j"){const L=l1!==undefined&&fe(e1)>1&&ligas(e1); // com ligação escolhida, a faixa de fora nunca pega a faixa mais de dentro do anel: assim não cruza a vizinha
+  return ringPath(n,P,d1,Q,d2,e2.lanes>1&&l2<e2.lanes/2,anelFx(n,e1.a,l1||0,e2.b),!!(L&&L[l1]&&l1>=fe(e1)/2),!!(L&&L[l1]));}
  const th=angBetween(d1,d2),D=hyp(Q[0]-P[0],Q[1]-P[1]);
  if(kindOf(n)==="bend"&&!FREE[n]&&!e1.one&&!e2.one&&e1.lanes===e2.lanes&&th<2.6){const c=bendPts(ptOn(e1.c,e1.cum,e1.len-e1.F1),dirOf(subPoly(e1.c,e1.cum,Math.max(0,e1.len-e1.F1-3),e1.len-e1.F1)),ptOn(e2.c,e2.cum,e2.F0),dirOf(subPoly(e2.c,e2.cum,e2.F0,e2.F0+3))),o=offPoly(c,laneOff(e2,l2));o[0]=P;o[o.length-1]=Q;return{pts:o,join:1e9,v:th<.12?999:Math.sqrt(75*D/(2*Math.sin(th/2)))};}
  if(th>2.6)return{pts:curve(P,[P[0]+d1[0]*24,P[1]+d1[1]*24],[Q[0]-d2[0]*24,Q[1]-d2[1]*24],Q,14),join:1e9,v:26};
@@ -964,7 +968,7 @@ const valem=e=>{const R=ligas(e),A=autoDe(e),X=saidasR(e);return todasF(e).map(l
 function proibe(e,o){if(o.npc||e.one||o.one||o.exp||e.exp)return false;const R=ligas(e);if(!R)return false;let A=null;return!R.some((l,k)=>l?l[o.b]:(A=A||autoDe(e))[k].includes(o.b));}
 // lembra quais ruas existiam quando a escolha foi feita
 // as escolhas de um cruzamento seguem a rua pela direção em que ela sai dele: se ela é dividida, mudada ou refeita, continuam valendo
-function trocaRegra(r,de){const d=k=>de[k]||k,t=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[d(k),v]));for(const k of["main","give","antes"])if(r[k])r[k]=r[k].map(d);if(r.ph)for(const f of r.ph)f.in=f.in.map(d);if(r.ln){r.ln=t(r.ln);for(const k in r.ln)r.ln[k]=r.ln[k].map(l=>l&&t(l));}if(r.sab){r.sab=t(r.sab);for(const k in r.sab)r.sab[k]=r.sab[k].map(d);}}
+function trocaRegra(r,de){const d=k=>de[k]||k,t=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[d(k),v]));for(const k of["main","give","antes"])if(r[k])r[k]=r[k].map(d);if(r.ph)for(const f of r.ph)f.in=f.in.map(d);if(r.ln){r.ln=t(r.ln);for(const k in r.ln)r.ln[k]=r.ln[k].map(l=>l&&t(l));}if(r.an){r.an=t(r.an);for(const k in r.an)for(const l in r.an[k])r.an[k][l]=t(r.an[k][l]);}if(r.sab){r.sab=t(r.sab);for(const k in r.sab)r.sab[k]=r.sab[k].map(d);}}
 function segueRegras(){let m=0;for(const n in S.rule||{}){const r=S.rule[n],A=(adj[n]||[]).filter(e=>!e.exp);if(!r||A.length<2)continue;const at={};for(const e of A){const d=dirOf([e.c[0],ptOn(e.c,e.cum,Math.min(60,e.len))]);at[e.b]=Math.round(Math.atan2(d[1],d[0])*1e3)/1e3;}
   const D=r.dir;if(D){const de={};for(const k in D){if(at[k]!==undefined)continue;let b=null,bd=.25;for(const j in at){if(D[j]!==undefined||Object.values(de).includes(j))continue;const x=Math.abs(Math.atan2(Math.sin(at[j]-D[k]),Math.cos(at[j]-D[k])));if(x<bd){bd=x;b=j;}}if(b)de[k]=b;}if(Object.keys(de).length){trocaRegra(r,de);m=1;}}
   else if(r.ln){const us=new Set(Object.keys(r.ln).concat(Object.values(r.ln).flatMap(R=>R.flatMap(l=>l?Object.keys(l):[])))),velho=[...us].filter(k=>at[k]===undefined),novo=Object.keys(at).filter(k=>!us.has(k));if(velho.length===1&&novo.length===1){trocaRegra(r,{[velho[0]]:novo[0]});m=1;}
@@ -1018,7 +1022,7 @@ function drivePath(t,es,lane0,d0,goal){
   if(nx){const l2=nx.lanes<2&&!nx.ps?0:(e.lanes>1&&kindOf(e.b)==="bend")?Math.min(lane,nx.lanes-1):null;let ln=l2;
    if(ln===null){{const R=kindOf(e.b)==="j"&&ligas(e),l=R&&R[lane];ln=nx.ps?iniBolsa(nx,lane,l&&l[nx.b]):faixa(t,es,i+1,l&&l[nx.b]);}
     if(i+1===es.length-1&&goal.lot&&!nx.ps)ln=goal.lot.e===nx?ultF(nx):nx.abre?nx.fis:priF(nx);}
-   const c=connector(e,q[q.length-1],dirOf(q,true),nx,ln);t.add(c.pts);const sc=t.end,k=kindOf(e.b);
+   const c=connector(e,q[q.length-1],dirOf(q,true),nx,ln,lane);t.add(c.pts);const sc=t.end,k=kindOf(e.b);
    if(k==="j"||k==="merge")t.stops.push({k,s:sb-1,s1:sc,n:e.b,inn:e.id+"#"+lane,e:e.id,join:sb+c.join,dir:c.join>1e8&&isRound(e.b)&&k==="j"});
    if(isRound(e.b)&&k==="j")t.lim.push([sb,sc,rg(e.b).r>35?64:54]);else if(c.v<140)t.lim.push([sb,sc,Math.max(26,c.v)]);
    lane=ln;}
@@ -1193,11 +1197,17 @@ function trocaFaixa(v,o){v.tl=now+3+Math.random()*2;const L=v.trip.legs,i=L.find
 function direitaLivre(v,o,n,e,near,need){const t=v.trip;if(+o.inn.split("#")[1]!==fe(e)-1)return false;const g=t.legs.find(g=>g.s0>=o.s1-2),x=g&&edges[g.e];if(!x||x.a!==n||giro(e,x)<.6)return false;
  for(const q of near){const w=edges[q.st&&q.st.e];if(!w||w.a===e.a||!crosses(v,q,need))continue;const abre=lightOf(n,w.a);if(q.dist<(q.sp>25?150:40)&&(q.sp>8||abre[0]&&q.why2!=="saída cheia"))return false;}
  return true;}
+// a saída já tem dono, mas ele está rodando no anel ou saindo sem parar: dá para ir atrás. Se alguém ali parou, espera fora
+function andando(v,o){if(o.key in parou&&now>=parou[o.key]&&now-parou[o.key]<12)return false;const V=(((andV.t===now?andV:andV={t:now,m:null}).m)||(andV.m=(m=>{for(const x of moving())if(x.block)(m[x.block]=m[x.block]||[]).push(x);return m;})({})))[o.key]||[];if(V.some(x=>x!==v&&x.sp<6&&x.trip&&x.s>30&&(x.w>.4||x.broken))){parou[o.key]=now;return false;} // parou gente nessa saída há pouco: ela não está fluindo, então espera do lado de fora
+ return(occ[o.key]||0)+need_(v)<=o.cap+(o.s1-o.s)*.5&&V.every(x=>x===v||x.sp>30&&x.w<.5&&!x.broken);}
+let andV={};const parou={};
 function canEnter(v,o){devolveVez(o.n,v);
  const n=o.n,t=v.trip,round=isRound(n)&&o.k==="j",c=o.k==="merge"?"merge":evs.some(z=>z.type==="apagao"&&z.n===n)?"none":S.ctrl[n]||"h",e=edges[o.e];if(!e){v.gone=true;return false;} // a rua dele foi apagada
- if(!roomIn(v,o.key,o.cap-(gateOf[e.a]&&o.cap>150?46:0))){v.why2="saída cheia";return false;}
+ if(!roomIn(v,o.key,o.cap-(gateOf[e.a]&&o.cap>150?46:0))&&!(round&&andando(v,o))){v.why2="saída cheia";return false;}
  const hold=(claims[n]||[]).filter(c=>!c.dir);if(round&&!o.dir&&hold.length&&hold.reduce((a,c,i)=>a+(c.v===v||hold.findIndex(x=>x.v===c.v)<i?0:c.v.len+8),v.len)>rg(n).cap){v.why2="rotatória cheia";return false;} // sobra sempre um vão no anel: nunca trava
  if(round&&!o.dir&&v.kind!=="amb"&&(approach[n]||[]).some(x=>x!==v&&x.w>12&&x.w>v.w+3&&x.dist<12&&x.why2==="rotatória cheia")){v.why2="dando a vez";return false;}
+ // quem espera há bem mais tempo em outra entrada vai antes: uma fila só não toma o anel inteiro
+ if(round&&!o.dir&&v.kind!=="amb"&&v.w<20&&(approach[n]||[]).some(x=>x!==v&&x.st&&x.st.e!==o.e&&x.w>9&&x.w>v.w+5&&x.dist<14&&(x.why2==="esperando brecha na rotatória"||x.why2==="rotatória cheia"||x.why2==="dando a vez"||x.why2==="saída cheia"&&x.st.key===o.key))){v.why2="dando a vez";return false;}
  const need=samples(t,v.s,round?Math.min(o.s1,o.join+16):o.s1+4);
  if(round?ringBusy(n,v,need,o.inn):clash(n,v,need,o.inn,0,0,c=>c.v.hit===v&&c.v.w>2.5&&v.sp<1)){v.why2=round?"esperando brecha na rotatória":"esperando a vez";return false;}
  const near=(approach[n]||[]).filter(x=>x!==v);
@@ -2699,7 +2709,7 @@ function desenhaOnda(){if(!od)return;const k=z=>z/view.s;for(const p of od.c||[]
 /* ---------- ligar faixa com faixa: toca na faixa que chega e depois nas faixas para onde ela deve ir ---------- */
 let lx=null;const chegadas=n=>soBairro(n)?[]:(adj[n]||[]).map(x=>edges[x.b+">"+n]).filter(e=>e&&!e.one&&!e.npc&&!e.fora&&!semMao(e)&&saidasDe(e).length);
 const LCOR=["#ff5a4d","#2f9bff","#ffb400","#a45cff","#19b56b","#ff6fb5","#00b8c4","#d97a1c"];
-function abreLig(n){if(ed||tr||od||lx)return;const P=preSheet;lx={ps:P,n,s:null,r:null,vz:null,antes:JSON.stringify([ruleOf(n).ln||null,ruleOf(n).fx||null,ruleOf(n).sab||null]),sp:speed||autoP,z:zoom,pan:P?[P.x,P.y]:[userPan.x,userPan.y]};preSheet=null;stayAt=null;aimKey="";setSpeed(0);sel=draft=tool=null;mode="via";panel();document.body.classList.add("redit");ligBarra();
+function abreLig(n){if(ed||tr||od||lx)return;const P=preSheet;lx={ps:P,n,s:null,r:null,vz:null,antes:JSON.stringify([ruleOf(n).ln||null,ruleOf(n).fx||null,ruleOf(n).sab||null,ruleOf(n).an||null]),sp:speed||autoP,z:zoom,pan:P?[P.x,P.y]:[userPan.x,userPan.y]};preSheet=null;stayAt=null;aimKey="";setSpeed(0);sel=draft=tool=null;mode="via";panel();document.body.classList.add("redit");ligBarra();
  const R=Math.max(...chegadas(n).map(e=>e.F1),...saem(n).map(e=>e.F0),46)+36,h0=130,h1=80;zoom=clamp(.5,5,Math.min(innerWidth-16,innerHeight-h0-h1)/(2*R))/baseS;frame();const q=toScreen(...N[n]);userPan.x+=innerWidth/2-q[0];userPan.y+=h0+(innerHeight-h0-h1)/2-q[1];applyCam(1);}
 // pontos de toque: cada faixa que chega e cada faixa que sai
 const letras=n=>{const L=Object.fromEntries(ways(n).map(w=>[w.id,w.L]));let c=ways(n).length;for(const x of saem(n))if(!x.one&&!x.npc&&!L[x.b])L[x.b]="ABCDEFGH"[c++];return L;};
@@ -2714,28 +2724,39 @@ function ligBarra(aviso){let e=$("redit");if(e)e.remove();e=el("div","",{id:"red
  const falta=[];for(const z of new Set(I.map(z=>z.e))){const V=I.filter(w=>w.e===z).map(ligDe);for(const x of saidasDe(z))if(!x.npc&&!V.some(l=>l[x.b]))falta.push([z,x]);}
  add(t,"span",aviso||(q?(q.nome[0].toUpperCase()+q.nome.slice(1))+(ehAuto(q)?" (automática)":"")+": toque nos quadrados para tirar ou pôr ligação.":r?(ligPontos.temI(r)?"Ligações de quem vem de "+Ln[r]+". Toque numa bolinha para mexer.":"Quem entra em "+Ln[r]+"."):"Todas as ligações. Toque numa letra para ver só uma rua, ou numa bolinha para mexer."),{className:aviso?"ruim":""});
  if(!aviso&&falta.length)add(t,"span","Sem ligação: "+falta.slice(0,6).map(([z,x])=>Ln[z.a]+"→"+Ln[x.b]).join(", ")+(falta.length>6?"…":"")+". Ninguém faz esse caminho.",{style:"opacity:.8"});
+ if(!aviso&&(q||r)&&ligAneis().length)add(t,"span","Losango: faixa dentro da rotatória (1 é a de fora). Toque nele para trocar.",{style:"opacity:.8"});
  b.append(el("button","Cancelar",{onclick:()=>fimLig(0)}));
- if(q){if(Object.keys(ligDe(q)).length)b.append(el("button","Tirar todas",{onclick:()=>{const R=(ligas(q.e)||todasF(q.e).map(()=>null)).slice();R[q.l]={};poeLigas(q.e,R);sfx.buy();ligBarra();}}));if(!ehAuto(q))b.append(el("button","Automática",{onclick:()=>{lx.vz=null;const R=ligas(q.e);if(R){const N_=R.slice();N_[q.l]=null;poeLigas(q.e,N_);}sfx.buy();ligBarra();}}));}
- else{const A=I.filter(z=>(!r||z.e.a===r)&&!ehAuto(z));if(A.length)b.append(el("button",r?"Rua "+Ln[r]+" automática":"Tudo automático",{onclick:()=>{for(const z of A)poeLigas(z.e,null);sfx.buy();ligBarra();}}));}
+ if(q){if(Object.keys(ligDe(q)).length)b.append(el("button","Tirar todas",{onclick:()=>{const R=(ligas(q.e)||todasF(q.e).map(()=>null)).slice();R[q.l]={};poeLigas(q.e,R);sfx.buy();ligBarra();}}));if(!ehAuto(q))b.append(el("button","Automática",{onclick:()=>{lx.vz=null;for(const k in ((ruleOf(lx.n).an||{})[q.e.a]||{})[q.l]||{})poeAnel(q.e,q.l,k);const R=ligas(q.e);if(R){const N_=R.slice();N_[q.l]=null;poeLigas(q.e,N_);}sfx.buy();ligBarra();}}));}
+ else{const A=I.filter(z=>(!r||z.e.a===r)&&(!ehAuto(z)||((ruleOf(lx.n).an||{})[z.e.a]||{})[z.l]));if(A.length)b.append(el("button",r?"Rua "+Ln[r]+" automática":"Tudo automático",{onclick:()=>{const an=JSON.parse(JSON.stringify(ruleOf(lx.n).an||{}));for(const z of A)delete an[z.e.a];setRule(lx.n,{an});for(const z of A)poeLigas(z.e,null);sfx.buy();ligBarra();}}));}
  if(q||r)b.append(el("button","Ver todas",{onclick:()=>ligSolta()}));b.append(el("button",lx.ok?"Deixar assim":"Terminar",{className:"main",onclick:()=>{const f=!lx.ok&&semCaminho();if(f){sfx.no();lx.ok=1;return ligBarra("Assim "+f+" sem caminho. Ligue de outro jeito ou toque em Deixar assim.");}fimLig(1);}}));if(!aviso)lx.ok=0;}
 // quem fica sem caminho com as ligações de agora e tinha antes de mexer
 function semCaminho(){const ve=()=>{const p=presos(new Set()),o=[...p.fac].map(f=>[f,nomeC(f)+" fica"]);for(const[f,r]of allRoutes())if(open_(f)&&open_(r.to)&&(!path(r,FAC[f].node,FAC[r.to].node)||!path(null,FAC[r.to].node,FAC[f].node)))o.push([f+">"+r.to,"a rota "+nomeC(f)+" → "+nomeC(r.to)+" fica"]);return o;},ag=ve();if(!ag.length)return"";const n=lx.n,R0=JSON.parse(JSON.stringify(S.rule[n]||{})),[ln,fx,sab]=JSON.parse(lx.antes);setRule(n,{ln:ln||{},fx:fx||{},sab:sab||{}});const an=new Set(ve().map(z=>z[0]));S.rule[n]=R0;version++;const N_=ag.filter(z=>!an.has(z[0]));return N_.length?N_[0][1]+(N_.length>1?" (e mais "+(N_.length-1)+")":""):"";}
 function ligSolta(){lx.s=lx.r=lx.vz=null;ligBarra();}
-function ligToca(px,py){const{I,O}=ligPontos(),bd=isDedo()?34:26,perto=(L,m0)=>{let m=null,d=m0||bd;for(const z of L){const q=toScreen(...z.p),k=Math.hypot(q[0]-px,q[1]-py);if(k<d){d=k;m=z;}}return m&&{m,d};},q=lx.s&&I.find(z=>z.k===lx.s),a=perto(I),b=perto(O),c=perto(ligLetras(),isDedo()?30:24),v=[a,b,c].filter(Boolean).sort((x,y)=>x.d-y.d)[0];
- if(!v)return ligSolta();
+// número em cima do traçado: a faixa do anel. Só na rotatória de 2 ou 3 faixas, para a faixa ou a rua escolhida
+function ligAneis(){const n=lx.n,G=isRound(n)&&rg(n).rs;if(!G||!lx.s&&!lx.r)return[];const{I,O}=ligPontos(),c=N[n],o=[];
+ for(const z of I){if(lx.s?lx.s!==z.k:z.e.a!==lx.r)continue;const g=ligDe(z);for(const xb in g){const q=O.find(q=>q.x.b===xb&&g[xb].includes(q.l));if(!q)continue;const C=connector(z.e,z.p,z.d,q.x,q.l,z.l),L=cumOf(C.pts),T=L[L.length-1],A=[];for(let s=0;s<=T;s+=4){const p=ptOn(C.pts,L,s),r=hyp(p[0]-c[0],p[1]-c[1]);if(r<G[G.length-1]+5)A.push([p[0],p[1],r]);}if(!A.length)continue;
+  const p=A[Math.floor(A.length*(z.l?.62:.42))],fx=anelFx(n,z.e.a,z.l,xb);o.push({z,xb,p,fx,k:fx!==undefined?fx:G.length-1-G.reduce((b,r,i)=>Math.abs(r-p[2])<Math.abs(G[b]-p[2])?i:b,0),n:G.length});}}
+ // dois números no mesmo lugar: afasta
+ for(let i=1;i<o.length;i++)for(let j=0;j<i;j++)if(hyp(o[i].p[0]-o[j].p[0],o[i].p[1]-o[j].p[1])<13){const a=Math.atan2(o[i].p[1]-c[1],o[i].p[0]-c[0])-.34,r=o[i].p[2];o[i].p=[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,r];}
+ return o;}
+function ligToca(px,py){{let m=null,d=isDedo()?24:18;for(const z of ligAneis()){const q=toScreen(...z.p),k=Math.hypot(q[0]-px,q[1]-py);if(k<d){d=k;m=z;}}if(m){const h=m.k+1;poeAnel(m.z.e,m.z.l,m.xb,h<m.n?h:0);sfx.buy();return ligBarra();}}
+ const{I,O}=ligPontos(),bd=isDedo()?34:26,perto=(L,m0)=>{let m=null,d=m0||bd;for(const z of L){const q=toScreen(...z.p),k=Math.hypot(q[0]-px,q[1]-py);if(k<d){d=k;m=z;}}return m&&{m,d};},a=perto(I),b=perto(O),c=perto(ligLetras(),isDedo()?30:24),v=[a,b,c].filter(Boolean).sort((x,y)=>x.d-y.d)[0];
+ let q=lx.s&&I.find(z=>z.k===lx.s);if(!v)return ligSolta();
  if(v===c){sfx.buy();const ja=lx.r===c.m.a&&!lx.s;ligSolta();if(!ja){lx.r=c.m.a;ligBarra();}return;}
  if(v===a){sfx.buy();const ja=lx.s===a.m.k;lx.vz=null;lx.s=ja?null:a.m.k;lx.r=a.m.e.a;return ligBarra();}
+ if(!q&&lx.r&&ligPontos.temI(lx.r)){const Z=I.filter(z=>z.e.a===lx.r),ja=Z.find(z=>(ligDe(z)[b.m.x.b]||[]).includes(b.m.l));q=ja||Z.find(z=>z.l===b.m.l)||Z[Z.length-1];lx.s=q.k;if(ja){sfx.buy();return ligBarra();}}
  if(!q)return ligBarra("Primeiro toque na bolinha da faixa que você quer mudar.");if(b.m.x.b===q.e.a&&!voltaR(q.e))return ligBarra("No cruzamento não dá para voltar pela mesma rua. Troque por rotatória para fazer o retorno.");
  const x=b.m.x.b,l=b.m.l,g=Object.fromEntries(Object.entries(ligDe(q)).map(([k,w])=>[k,w.slice()]));if((g[x]||[]).includes(l)){g[x]=g[x].filter(z=>z!==l);if(!g[x].length)delete g[x];}else g[x]=[...(g[x]||[]),l].sort();sfx.buy();
 lx.vz=null;const R=(ligas(q.e)||todasF(q.e).map(()=>null)).slice();R[q.l]=g;poeLigas(q.e,R);ligBarra();}
-function fimLig(ok){const o=lx;if(!o)return;if(!ok){const[ln,fx,sab]=JSON.parse(o.antes);setRule(o.n,{ln:ln||{},fx:fx||{},sab:sab||{}});}lx=null;mode=null;document.body.classList.remove("redit");$("redit")?.remove();zoom=o.z;frame();userPan.x=o.pan[0];userPan.y=o.pan[1];applyCam(1);if(ok)replanTudo();if(o.sp)setSpeed(o.sp);sel={type:"node",id:o.n};preSheet=o.ps;panel();save();}
+function fimLig(ok){const o=lx;if(!o)return;if(!ok){const[ln,fx,sab,an]=JSON.parse(o.antes);setRule(o.n,{ln:ln||{},fx:fx||{},sab:sab||{},an:an||{}});}lx=null;mode=null;document.body.classList.remove("redit");$("redit")?.remove();zoom=o.z;frame();userPan.x=o.pan[0];userPan.y=o.pan[1];applyCam(1);if(ok)replanTudo();if(o.sp)setSpeed(o.sp);sel={type:"node",id:o.n};preSheet=o.ps;panel();save();}
 function desenhaLig(){if(!lx)return;if(!adj[lx.n])return fimLig(0);const{I,O,L}=ligPontos(),s=view.s,R=clamp(9,17,7.2*s);cx.fillStyle="rgba(20,24,34,.38)";cx.fillRect(0,0,innerWidth,innerHeight);
- const q=lx.s&&I.find(z=>z.k===lx.s),curva=(a,b,c,w,al)=>{const ky=a.k+">"+b.k,C=lx.cam&&lx.cam.v===version?lx.cam:lx.cam={v:version},P=C[ky]||(C[ky]=connector(a.e,a.p,a.d,b.x,b.l).pts);cx.globalAlpha=al;strokeW(P,(w+3)/s,"rgba(20,22,28,.75)","round");strokeW(P,w/s,c,"round");cx.globalAlpha=1;};
+ const q=lx.s&&I.find(z=>z.k===lx.s),curva=(a,b,c,w,al)=>{const ky=a.k+">"+b.k,C=lx.cam&&lx.cam.v===version?lx.cam:lx.cam={v:version},P=C[ky]||(C[ky]=connector(a.e,a.p,a.d,b.x,b.l,a.l).pts);cx.globalAlpha=al;strokeW(P,(w+3)/s,"rgba(20,22,28,.75)","round");strokeW(P,w/s,c,"round");cx.globalAlpha=1;};
  // sem nada escolhido: todas as ligações. Com uma rua: só as dela. Com uma faixa: só as dela
  const T=[];for(const z of I){if(q&&q!==z)continue;const g=ligDe(z),au=ehAuto(z);for(const o of O)if((o.x.b!==z.e.a||voltaR(z.e))&&(g[o.x.b]||[]).includes(o.l)&&naRua(z,o))T.push([z,o,au]);}
  const f=T.length>24?.75:1;for(const[z,o,au]of T)curva(z,o,z.cor,(q?6:au?3:4.5)*f,au&&!q?.85:1);
- for(const o of O){const p=toScreen(...o.p),pode=!q||o.x.b!==q.e.a||!!voltaR(q.e),on=T.some(t=>t[1]===o),r=R*(q&&pode?1.08:.85);cx.globalAlpha=pode&&(on||q||!lx.r)?1:.35;rr(p[0]-r,p[1]-r,r*2,r*2,5,q&&on?q.cor:"#fff","#2b2a27",2.6);cx.fillStyle=q&&on?"#fff":"#2b2a27";cx.font="800 "+r*1.15+"px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(fs(o.x)>1?o.l+1:"•",p[0],p[1]+.5);cx.globalAlpha=1;}
+ for(const o of O){const p=toScreen(...o.p),pode=!q||o.x.b!==q.e.a||!!voltaR(q.e),on=T.some(t=>t[1]===o),r=R*(q&&pode?1.08:.85);cx.globalAlpha=pode&&(on||q||!lx.r||ligPontos.temI(lx.r))?1:.35;rr(p[0]-r,p[1]-r,r*2,r*2,5,q&&on?q.cor:"#fff","#2b2a27",2.6);cx.fillStyle=q&&on?"#fff":"#2b2a27";cx.font="800 "+r*1.15+"px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(fs(o.x)>1?o.l+1:"•",p[0],p[1]+.5);cx.globalAlpha=1;}
  for(const z of I){const p=toScreen(...z.p),eu=q===z,r=R*(eu?1.25:1);cx.globalAlpha=eu||!lx.r||z.e.a===lx.r||T.some(t=>t[0]===z)?1:.4;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fillStyle=z.cor;cx.fill();cx.lineWidth=eu?4:2.6;cx.strokeStyle=eu?"#fff":"#2b2a27";cx.stroke();cx.fillStyle="#fff";cx.font="800 "+r*1.15+"px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(fe(z.e)>1?z.l+1:"•",p[0],p[1]+.5);cx.globalAlpha=1;}
+ for(const z of ligAneis()){const p=toScreen(...z.p),r=R*.92;cx.beginPath();cx.moveTo(p[0],p[1]-r*1.3);cx.lineTo(p[0]+r*1.3,p[1]);cx.lineTo(p[0],p[1]+r*1.3);cx.lineTo(p[0]-r*1.3,p[1]);cx.closePath();cx.fillStyle=z.fx===undefined?"#fffaf0":"#f6c343";cx.fill();cx.lineWidth=2.6;cx.strokeStyle="#2b2a27";cx.stroke();cx.fillStyle="#2b2a27";cx.font="800 "+r*1.1+"px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(z.k+1,p[0],p[1]+.5);}
  for(const z of ligLetras())letraRua(toScreen(...z.p),z.t,lx.r===z.a);}
 function letraRua(p,t,on){cx.beginPath();cx.arc(p[0],p[1],on?21:18,0,7);cx.fillStyle=on?"#f6c343":"#fffaf0";cx.fill();cx.lineWidth=2.6;cx.strokeStyle="#2b2a27";cx.stroke();cx.fillStyle="#2b2a27";cx.font="800 17px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(t,p[0],p[1]+1);}
 
