@@ -1,12 +1,12 @@
 {
- "versao": 116,
+ "versao": 117,
  "casca": 6,
- "arquivo": "jogo-116.html",
- "tamanho": 579595,
- "sha256": "1624161de3a9038db950eb737530a2df89c652bf70897dd95cd6c9a536d974d8",
+ "arquivo": "jogo-117.html",
+ "tamanho": 580222,
+ "sha256": "846b7072e619f8ae15a1aee997983105b6aa48b8d5a60b1d542e3d0aa685f343",
  "novidades": [
-  "Apelido do jogador",
-  "Capa rola em tela baixa"
+  "Carretas usam todas as baias",
+  "Caminhões não travam mais na vaga de espera"
  ],
  "apk": "https://raw.githubusercontent.com/brzndan/rota-e-carga-app/main/RotaECarga.apk"
 }
