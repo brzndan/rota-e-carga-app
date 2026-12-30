@@ -104,7 +104,7 @@ body.mob #toast{top:190px}
 <section id="panel" class="box"></section>
 <script>
 "use strict";
-const VERSAO=116;
+const VERSAO=117;
 // no aplicativo: se a memória do jogo vier vazia (troca de versão), volta a cópia guardada pelo próprio app
 try{if(window.Ponte&&!localStorage.getItem("rota-e-carga-v24")){const c=JSON.parse(Ponte.copia()||"null");for(const k in c||{})localStorage.setItem(k,c[k]);}}catch(e){}
 window.guardaCopia=()=>{try{if(window.Ponte&&localStorage.getItem("rota-e-carga-v24")){const c={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);c[k]=localStorage.getItem(k);}Ponte.guarda(JSON.stringify(c));}}catch(e){}};
@@ -624,7 +624,7 @@ function xShape(o){const A=xEnd(o.a,o.sa,o.ta),B=xEnd(o.b,o.sb,o.tb),P=A.q[A.q.l
 const quarto=(a,b,a1,b1)=>q90([a,b],[a,b1],[a1,b1]);
 // portão lateral fica junto da entrada: quem entra por ele cai na mesma faixa de subida do pátio, e quem sai desce pela faixa de saída e vira ali. A frente das baias fica livre
 const ladoIn=(off,sg)=>{const g=LATG+sg*off;return[[g,88*sg],[g,off+sg*20],...q90([g,off+sg*20],[g,off],[g+20,off])];},ladoOut=(off,sg)=>{const h=LATG-sg*off;return[[h+20,-off],...q90([h+20,-off],[h,-off],[h,-off+sg*20]),[h,88*sg]];};
-const lIn=(f,s,off,len,sg)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f),a0=Math.max(14,b>0||x>=100?x-12:x-34,LATG+sg*off+22);return[...ladoIn(off,sg),...curve([a0,off],[a0+(a-a0)*.5,off],[a0+(a-a0)*.5,u],[a-4,u],14),...retorno(a,u,b),[a-len-6,b]];};
+const lIn=(f,s,off,len,sg)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f,len),a0=Math.max(14,b>0||x>=100?x-12:x-34,LATG+sg*off+22);return[...ladoIn(off,sg),...curve([a0,off],[a0+(a-a0)*.5,off],[a0+(a-a0)*.5,u],[a-4,u],14),...retorno(a,u,b),[a-len-RETA(len),b]];};
 const lBack=(f,s)=>pBack(f,s);
 const lOut=(f,s,off,len,sg)=>[...pOut(f,s,off,len).slice(0,-1),...ladoOut(off,sg)];
 const lVolta=(f,off,sai,sin,so)=>{const V=pVolta(f,off,sai).slice(2,-1);return[...(sin?ladoIn(off,sin):[[0,off],[extOf(f)-9,off]]),...V,...(so?ladoOut(sai,so):[[0,-sai]])];};
@@ -632,15 +632,15 @@ const lVolta=(f,off,sai,sin,so)=>{const V=pVolta(f,off,sai).slice(2,-1);return[.
 // cada metade (ENTRA e SAI) tem sua faixa de chegada e sua faixa de saída. Quem descarregou sai pela faixa da própria metade; o único cruzamento é perto do portão, longe das baias
 let sepC={v:-1};function sep(f){if(sepC.v!==version)sepC={v:version};if(sepC[f]!==undefined)return sepC[f];let r=null;if(!FAC[f].shop&&extOf(f)>=100&&!temX(f)){const G=gatesOf(f),I=G.filter(podeEntrar),O=G.filter(podeSair);
   if(I.length===1&&O.length===1&&I[0]!==O[0]){const z=n=>n===FAC[f].node?0:gSide(n),si=z(I[0]),so=z(O[0]);r={si,so,H:Math.sign(si-so)};}}return sepC[f]=r;}
-const FORA_=66,DENT=9,ZSEP=118;
+const FORA_=66,DENT=9,ZSEP=118,ZPAD=108; // ZPAD: frente da vaga de espera; mais recuada, a carreta que vai para a baia passa sem encostar
 const tronco=(Z,b,ent)=>{const h=Math.sign(b);return h*((h===Z.H)===ent?FORA_:DENT);};
 const chega=(Z,T,off)=>{if(!Z.si)return Math.abs(T-off)<1?[[0,off],[50,off]]:[[0,off],[3,off],...curve([4,off],[32,off],[26,T],[56,T],14)];const s=Z.si,a=LATG+s*off,r=Math.min(20,Math.abs(88*s-T)-5);return[[a,88*s],[a,T+s*r],...q90([a,T+s*r],[a,T],[a+r,T])];};
 const parte=(Z,T,off)=>{if(!Z.so)return Math.abs(T+off)<1?[[50,T],[0,-off]]:[[58,T],...curve([57,T],[28,T],[34,-off],[4,-off],14),[0,-off]];const s=Z.so,a=LATG-s*off,cruza=T*s<0;
  if(cruza&&Z.si){const k=Math.max(9,a-24);return[[k+20,T],...q90([k+20,T],[k,T],[k,T+s*20]),...curve([k,T+s*22],[k,s*42],[a,s*40],[a,s*76],12),[a,88*s]];}
  const r=Math.min(20,Math.abs(88*s-T)-5);return[[a+r,T],...q90([a+r,T],[a,T],[a,T+s*r]),[a,88*s]];};
-const sIn=(f,Z,s,off,len)=>{const b=slotB(f,s),u=subida(b),a=topo(f),T=tronco(Z,b,true),m=ZSEP+(a-ZSEP)*.5;return[...chega(Z,T,off),...curve([ZSEP-4,T],[m,T],[m,u],[a-4,u],14),...retorno(a,u,b),[a-len-6,b]];};
+const sIn=(f,Z,s,off,len)=>{const b=slotB(f,s),u=subida(b),a=topo(f,len),T=tronco(Z,b,true),m=ZSEP+(a-ZSEP)*.5;return[...chega(Z,T,off),...curve([ZSEP-4,T],[m,T],[m,u],[a-4,u],14),...retorno(a,u,b),[a-len-RETA(len),b]];};
 const sOut=(f,Z,s,off,len)=>{const A=FACE+extOf(f),b=slotB(f,s),T=tronco(Z,b,false);return[[A-Math.max(len,49),b],[A-56,b],...curve([A-56,b],[A-96,b],[A-92,T],[A-136,T],16),...parte(Z,T,off)];};
-const sPad=(f,Z,s,off)=>{const b=PADB[+s[1]];return[...chega(Z,b,off),[ZSEP,b]];};
+const sPad=(f,Z,s,off)=>{const b=PADB[+s[1]];return[...chega(Z,b,off),[ZPAD,b]];};
 const sVolta=(f,Z,off,sai)=>{const c=Z.H*(FORA_+DENT)/2,R=(FORA_-DENT)/2,a=ZSEP+4;return[...chega(Z,Z.H*FORA_,off),...Array.from({length:15},(_,i)=>{const t=i/14*Math.PI;return[a+R*Math.sin(t),c+Z.H*R*Math.cos(t)];}),...parte(Z,Z.H*DENT,sai)];};
 const mir=(p,sg)=>p.map(([a,b])=>[a,b*sg]);
 function yIn2(f,s,off,len,sg){const b=slotB(f,s)*sg,T=b>0?Math.min(41,b-18-len):Math.max(-41,b+18+len);let p;
@@ -1040,8 +1040,8 @@ const extOf=f=>extSeen[f]===undefined?extGoal(f):extSeen[f];
 // vagas de espera dentro do pátio: quem chega sai da rua e aguarda aqui
 // vagas dos dois lados do pátio grande. Do lado de um portão lateral só cabe caminhão curto, para a traseira não ficar na faixa de quem entra
 // frente da vaga de espera; no pátio grande fica mais à frente, para a traseira não encostar na faixa do portão lateral
-const zPad=f=>{const x=extOf(f);if(sep(f))return ZSEP;return x<100?x-10:x-3;};
-const PADB=[34,52,70,-34,-52,-70,28,47,-28,-47],padsOf=(f,len=25)=>{const Z=sep(f);if(Z){const lim=Math.max(...[[Z.si,1],[Z.so,-1]].map(([s,d])=>{if(!s)return 40;const e=(adj[xn(f,s)]||[])[0];return LATG+Math.max(...(e&&e.lanes>1?[9,27]:[9]).map(o=>s*d*o))+7.5;}));return ZSEP-len>lim?["q6","q7","q8","q9"]:[];}const x=extOf(f),n=x<40?0:x<70?1:x<100?2:3,o=[];if(x-10<len+8)return o;const L=temLat(f),ok=sg=>{const e=L&&(adj[xn(f,sg)]||[])[0];return!e||e.lanes<2&&len<=34;};
+const zPad=f=>{const x=extOf(f);if(sep(f))return ZPAD;return x<100?x-10:x-3;};
+const PADB=[34,52,70,-34,-52,-70,28,47,-28,-47],padsOf=(f,len=25)=>{const Z=sep(f);if(Z){const lim=Math.max(...[[Z.si,1],[Z.so,-1]].map(([s,d])=>{if(!s)return 40;const e=(adj[xn(f,s)]||[])[0];return LATG+Math.max(...(e&&e.lanes>1?[9,27]:[9]).map(o=>s*d*o))+7.5;}));return ZPAD-len>lim?["q6","q7","q8","q9"]:[];}const x=extOf(f),n=x<40?0:x<70?1:x<100?2:3,o=[];if(x-10<len+8)return o;const L=temLat(f),ok=sg=>{const e=L&&(adj[xn(f,sg)]||[])[0];return!e||e.lanes<2&&len<=34;};
  if(ok(1))for(let i=0;i<n;i++)o.push("q"+i);if(x>=100&&ok(-1)){const e=(adj[FAC[f].node]||[])[0];for(const i of e&&e.lanes>1?[4,5]:[3,4,5])o.push("q"+i);}return o;};
 const padPath=(f,s,off)=>{const x=extOf(f),b=PADB[+s[1]],z=zPad(f);if(x<100)return[[0,off],[4,off],...curve([4,off],[z*.55,off],[z*.35,b],[z,b],12)];return[[0,off],[7,off],...curve([8,off],[42,off],[26,b],[61,b],14),[z,b]];}; // no pátio grande para reto: a traseira não sobra no caminho dos outros
 const latPad=(f,s,off,sg)=>{const b=PADB[+s[1]],g=LATG+sg*off,r=12;return[[g,88*sg],[g,b+sg*r],...q90([g,b+sg*r],[g,b],[g+r,b]),[zPad(f),b]];};
@@ -1064,10 +1064,10 @@ const yLeft=(b,off,len)=>[[0,off],[12,off],...q90([14,off],[34,off],[34,off-20])
 const yIn=(f,s,off,len)=>s==="in"?[...curve([0,off],[16,off],[22,14],[38,14],10),[106,14]]:s==="wq"?yLane(off):slotB(f,s)>0?[...yLane(off),...yCross(slotB(f,s),len)]:yLeft(slotB(f,s),off,len);
 // ---- pátio organizado: entra pelo meio, sobe, faz o retorno na frente da própria baia e para alinhado, de frente para o portão.
 // daí é ré em linha reta; na saída já está virado para o portão. Cada lado (ENTRA e SAI) usa só a sua metade. Medidas a partir do portão
-const RET=21,topo=f=>FACE+extOf(f)-85,subida=b=>Math.sign(b)*(Math.abs(b)>40?Math.abs(b)-2*RET:Math.abs(b)+2*RET);
+const RET=21,topo=(f,len)=>FACE+extOf(f)-(len>40?87:85),RETA=len=>len>40?1:6,subida=b=>Math.sign(b)*(Math.abs(b)>40?Math.abs(b)-2*RET:Math.abs(b)+2*RET);
 const retorno=(a,u,b)=>Array.from({length:11},(_,i)=>{const t=i/10*Math.PI;return[a+RET*Math.sin(t),(u+b)/2+(u-b)/2*Math.cos(t)];});
-const pIn=(f,s,off,len)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f),a0=Math.max(14,b>0||x>=100?x-12:x-34);return[[0,off],[a0-1,off],...curve([a0,off],[a0+(a-a0)*.5,off],[a0+(a-a0)*.5,u],[a-4,u],14),...retorno(a,u,b),[a-len-6,b]];};
-const pPad=(f,s,b0,len)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f),z=zPad(f);return[[z-2,b0],[z+1,b0],...curve([z+1,b0],[z+38,b0],[z+38,u],[a-4,u],16),...retorno(a,u,b),[a-len-6,b]];};
+const pIn=(f,s,off,len)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f,len),a0=Math.max(14,b>0||x>=100?x-12:x-34);return[[0,off],[a0-1,off],...curve([a0,off],[a0+(a-a0)*.5,off],[a0+(a-a0)*.5,u],[a-4,u],14),...retorno(a,u,b),[a-len-RETA(len),b]];};
+const pPad=(f,s,b0,len)=>{const x=extOf(f),b=slotB(f,s),u=subida(b),a=topo(f,len),z=zPad(f);return[[z-2,b0],[z+1,b0],...curve([z+1,b0],[z+38,b0],[z+38,u],[a-4,u],16),...retorno(a,u,b),[a-len-RETA(len),b]];};
 const pBack=(f,s)=>{const y=yard(f),b=slotB(f,s);return cutLine([y.W0(topo(f)-6,b),y.W0(FACE+y.ext,b)]);};
 const pOut=(f,s,off,len)=>{const A=FACE+extOf(f),b=slotB(f,s);return[[A-Math.max(len,49),b],[A-56,b],...curve([A-56,b],[A-96,b],[A-92,-off],[A-136,-off],16),[0,-off]];};
 const pVolta=(f,off,sai)=>{const x=extOf(f),u=2*RET-sai,a=x+34;return[[0,off],[x-9,off],...curve([x-8,off],[x+14,off],[x+12,u],[a-2,u],12),...retorno(a,u,-sai),[0,-sai]];};
@@ -1116,7 +1116,8 @@ function antecipa(v,novo){const t=novo?novo.t:v.trip,S0=novo?novo.s:v.s,Q=[];let
   if(X.s-X.len<ate)for(const q of samples(T,Math.max(0,X.s-X.len),ate))for(const p of meu)if((p[0]-q[0])**2+(p[1]-q[1])**2<R){if(q[2]<mn)mn=q[2];if(p[2]>mx)mx=p[2];}
   if(X.nextRev)for(const c of claims["Y"+nova.f]||[])if(c.v===X&&c.t===T)for(const q of c.pts)if(q[2]>=1e9)for(const p of meu)if((p[0]-q[0])**2+(p[1]-q[1])**2<R&&p[2]>mx){mx=p[2];if(mn>T.total)mn=T.total;}
   if(mx<0)return false;if(mx>=S0+255&&mx<t.total-1)return false;fim=Math.max(fim,mx);Q.push([nova,X,mn-7,mx]);}
- if(!Q.length)return false;const D=fim+v.len+3-S0;if(fim+v.len+2>=t.total&&(novo?novo.re:v.nextRev))return false;const mt=tempoAte(novo||v,D)+.25;
+ if(!Q.length)return false;const D=fim+v.len+3-S0;if(fim+v.len+2>=t.total)return false; // vou parar em cima do trecho em comum: quem cedesse esperaria para sempre
+ const mt=tempoAte(novo||v,D)+.25;
  for(const[,X,mn]of Q){const d=mn-X.s;if(d<34||d/Math.max(96,X.sp)<mt)return false;}
  if(novo)return Q;return cruzaAntes(v,t,Q);}
 function cruzaAntes(v,t,Q){for(const[y,X,mn,mx]of Q){t.yl=t.yl.filter(z=>z!==y);const T=X.trip,k={v,t,p:[[mn,mx]],f:y.f};(T.yl=T.yl||[]).push(k);if(T.rb&&X.nextRev)T.rb.push({v,t,p:[[0,mx]],f:y.f});}
@@ -1400,12 +1401,14 @@ function movePad(t,s){const f=t.spotAt,y=yard(f),nt=new Trip(tailPts(t)),s0=nt.e
 const inPads=(f,k)=>trucks.filter(o=>o.spotAt===f&&o.spot&&o.spot[0]==="q"&&(k==="i"?o.state==="go":o.state==="back")).sort((a,b)=>a.q-b.q);
 // quem espera no alto do viaduto há mais tempo que eu entra primeiro
 const viaFirst=(f,k,t)=>trucks.filter(o=>o!==t&&o.trip&&!o.spot&&o.goal2&&o.goal2.gate===f&&o.goal2.node[0]==="U"&&o.gw&&now-o.gw<1&&o.q<t.q&&o.state===(k==="i"?"go":"back")&&gateHead(o,f)&&(k==="i"||canLoad(o)||!canLoad(t))).length;
-const padMove=(t,k)=>{const f=t.spotAt,b=freeBays(f,k),i=inPads(f,k).indexOf(t);if(!b.length){t.vb=0;return;}t.vb=t.vb||now;const j=i+(now-t.vb>5?0:viaFirst(f,k,t));if(b[j]&&movePad(t,b[j]))t.vb=0;};
+const padMove=(t,k)=>{const f=t.spotAt,b=freeBays(f,k),i=inPads(f,k).indexOf(t);if(!b.length){t.vb=0;return;}t.vb=t.vb||now;const j=i+(now-t.vb>5?0:viaFirst(f,k,t));if(!b[j])return;for(const s of[b[j],...b.filter(x=>x!==b[j])])if(movePad(t,s)){t.vb=0;return;}};
+// vaga de espera com baia livre há tempo e sem brecha: quem vem da rua segura um pouco e deixa sair primeiro
+const seguraRua=(f,k)=>inPads(f,k).some(o=>o.vb&&now-o.vb>5&&(now-o.vb)%30<20),entraBaia=(t,f,k,b,m)=>!seguraRua(f,k)&&b.some(s=>enterYard(t,f,s,m));
 // cada tipo de carga prefere as vagas do seu lado e sempre deixa lugar para o outro: assim quem veio descarregar nunca tranca quem veio buscar
 const freePads=(f,t,k)=>{const A=padsOf(f,t.len),P=A.filter(s=>!bayTaken(f,s)),tot=A.length;if(!P.length)return[];const n=inPads(f,k).length;if(!isRaw(f)&&FAC[f].out&&(k==="o"||tot>3)&&n>=tot-(tot>3?2:1))return[];
  const sd=sideOf(f,k);return P.sort((a,b)=>(PADB[+b[1]]*sd>0)-(PADB[+a[1]]*sd>0)||Math.abs(PADB[+b[1]])-Math.abs(PADB[+a[1]]));},freePad=(f,t,k)=>freePads(f,t,k)[0]||null,entraVaga=(t,f,k)=>freePads(f,t,k).some(s=>enterYard(t,f,s));
 // a arrumação do pátio mudou (portão novo, só entrada, só saída): quem estava numa vaga que não existe mais vai para uma das novas
-function realinha(){for(const t of trucks){if(!t.spot||t.spot[0]!=="q"||!arrived(t)||t.phase!=="yard")continue;const f=t.spotAt,P=padsOf(f,t.len);if(P.includes(t.spot)||growing[f])continue;
+function realinha(){for(const t of trucks){if(!t.spot||t.spot[0]!=="q"||!arrived(t)||t.phase!=="yard")continue;const f=t.spotAt,P=padsOf(f,t.len);if(growing[f]||P.includes(t.spot)&&(p=>{const q=yard(f).W0(zPad(f),PADB[+t.spot[1]]);return hyp(p[0]-q[0],p[1]-q[1])<4;})(t.trip.at(t.s)))continue;
   const y=yard(f),z=zPad(f),b0=PADB[+t.spot[1]],L=P.filter(s=>!trucks.some(o=>o!==t&&o.spotAt===f&&o.spot&&o.spot[0]==="q"&&Math.abs(PADB[+o.spot[1]]-PADB[+s[1]])<17)).sort((a,b)=>Math.abs(PADB[+a[1]]-b0)-Math.abs(PADB[+b[1]]-b0));let s=null;
   for(const c of L){let ok=true;for(let a=-t.len;a<=0&&ok;a+=6){const q=y.W0(z+a,PADB[+c[1]]),h=bump(t,q[0],q[1],1.5);if(h)ok=false;}if(ok){s=c;break;}}
   if(!s){t.velha=(t.velha||now);if(now-t.velha>20){t.velha=0;t.gone=true;}continue;}t.velha=0;const st=t.state,q=t.q,why=t.why,to=t.to;dropClaims(t);park(t,f,s);t.state=st;t.q=q;t.why=why;t.to=to;}}
@@ -1485,7 +1488,7 @@ function truckTick(t,dt){
  case"swap":{const d=t.trip.total-t.s;if(!t.spot){if(d<48){t.q=t.q||++senha;if(bayTaken("concess","in")||!enterYard(t,"concess","in"))t.why="fila da concessionária";}}else if(arrived(t)){t.state="swapping";t.timer=2.2;t.why="trocando de caminhão";}return;}
  case"swapping":t.w=0;if((t.timer-=dt)>0||!shopFree())return;{t.shape=t.model;t.len=VL[t.shape];dropClaims(t);park(t,"concess","out");t.state="newout";t.timer=.8;t.why="saindo da concessionária";if(speed)sfx.ding?.();}return;
  case"newout":{t.w=0;if((t.timer-=dt)>0)return;const ok=homeOk(t);if(!ok&&t.timer>-12)return;if(leaveYard(t,ok?{node:F.node,gate:f}:toGarage(t))){t.state=ok?"back":"leave";t.why=ok?"":"indo para a garagem";}return;}
- case"back":{const d=t.trip.total-t.s;if(!t.spot&&needSwap(t)&&d>150&&!t.trip.stops.some(o=>o.s<t.s&&o.s1>t.s)){const g=t.goal2;t.goal2=shopGoal();if(replan(t)&&!t.gone){t.state="swap";t.why="indo trocar na concessionária";return;}t.gone=false;t.goal2=g;}if(!t.spot){if(d<48){t.q=t.q||++senha;const b=freeBays(f,"o"),pd=inPads(f,"o").filter(o=>t.goal2.node[0]!=="U"||o.q<t.q).length,s=bayForLoad(t,b.slice(pd))?b[0]:waits(f).find(s=>!bayTaken(f,s))||freePad(f,t,"o");if(!(s&&enterYard(t,f,s))&&!entraVaga(t,f,"o")&&!(s&&enterYard(t,f,s,12))&&!passaReto(t,f)){t.why="na fila do portão";t.gw=now;}}}
+ case"back":{const d=t.trip.total-t.s;if(!t.spot&&needSwap(t)&&d>150&&!t.trip.stops.some(o=>o.s<t.s&&o.s1>t.s)){const g=t.goal2;t.goal2=shopGoal();if(replan(t)&&!t.gone){t.state="swap";t.why="indo trocar na concessionária";return;}t.gone=false;t.goal2=g;}if(!t.spot){if(d<48){t.q=t.q||++senha;const b=freeBays(f,"o"),pd=inPads(f,"o").filter(o=>t.goal2.node[0]!=="U"||o.q<t.q).length,s=bayForLoad(t,b.slice(pd));if(!(s&&entraBaia(t,f,"o",b))&&!entraVaga(t,f,"o")&&!(s&&entraBaia(t,f,"o",b,12))&&!passaReto(t,f)){t.why="na fila do portão";t.gw=now;}}}
    else if(arrived(t)&&t.spot[0]==="q"){t.w=0;t.why="esperando baia";padMove(t,"o");}
    else if(arrived(t)){t.state=t.spot[0]==="w"?"wait":"load";t.timer=0;t.l0=now;t.bravo=0;t.cargo=0;t.item=F.out;}return;}
  case"volta":{const D=t.vf,d=t.trip.total-t.s;if(d<48){t.q=t.q||++senha;const X=t.cargo?r.to:f;if(turnYard(t,D,{node:FAC[X].node,gate:X})){t.state=t.cargo?"go":"back";t.why="";}else{t.why="na fila do portão";t.gw=now;}}return;}
@@ -1497,7 +1500,7 @@ function truckTick(t,dt){
    if(t.cargo>=M.cap||(t.cargo&&(others||!room)&&t.timer>2)){if(t.timer>.35){if(leaveYard(t,{node:FAC[r.to].node,gate:r.to})){t.state="go";t.why="";}else{t.why=porqueSair(t);}}return;}
    t.why=!room?FAC[r.to].name+" cheia: sem vaga para receber":"esperando "+FAC[f].name+" produzir ("+rateOf(f)+"/min)";
    return;}
- case"go":{if(!open_(r.to))return;const d=t.trip.total-t.s;if(!t.spot){if(d<48){t.q=t.q||++senha;const D=r.to,b=freeBays(D,"i"),w=ahead(t,D)+inPads(D,"i").filter(o=>t.goal2.node[0]!=="U"||o.q<t.q).length,p=0;if(!(b.length>w&&enterYard(t,D,b[0]))&&!entraVaga(t,D,"i")&&!(b.length>w&&enterYard(t,D,b[0],12))&&!passaReto(t,D)){t.why="na fila da baia";t.gw=now;}}}
+ case"go":{if(!open_(r.to))return;const d=t.trip.total-t.s;if(!t.spot){if(d<48){t.q=t.q||++senha;const D=r.to,b=freeBays(D,"i"),w=ahead(t,D)+inPads(D,"i").filter(o=>t.goal2.node[0]!=="U"||o.q<t.q).length,p=0;if(!(b.length>w&&entraBaia(t,D,"i",b))&&!entraVaga(t,D,"i")&&!(b.length>w&&entraBaia(t,D,"i",b,12))&&!passaReto(t,D)){t.why="na fila da baia";t.gw=now;}}}
    else if(arrived(t)&&t.spot[0]==="q"){t.w=0;t.why="esperando baia";padMove(t,"i");}
    else if(arrived(t)){t.state="unload";t.timer=0;t.done=0;t.l0=now;t.bravo=0;t.why="descarregando";}return;}
  case"unload":{t.w=0;t.timer+=dt;if(!(t.l0<=now))t.l0=now;if(t.cargo>0&&stock[r.to].in[t.item]>=capOf(r.to)){ // estoque cheio: espera na baia abrir espaço, até o limite
