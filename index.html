@@ -104,7 +104,7 @@ body.mob #toast{top:190px}
 <section id="panel" class="box"></section>
 <script>
 "use strict";
-const VERSAO=117;
+const VERSAO=118;
 // no aplicativo: se a memória do jogo vier vazia (troca de versão), volta a cópia guardada pelo próprio app
 try{if(window.Ponte&&!localStorage.getItem("rota-e-carga-v24")){const c=JSON.parse(Ponte.copia()||"null");for(const k in c||{})localStorage.setItem(k,c[k]);}}catch(e){}
 window.guardaCopia=()=>{try{if(window.Ponte&&localStorage.getItem("rota-e-carga-v24")){const c={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);c[k]=localStorage.getItem(k);}Ponte.guarda(JSON.stringify(c));}}catch(e){}};
@@ -632,7 +632,7 @@ const lVolta=(f,off,sai,sin,so)=>{const V=pVolta(f,off,sai).slice(2,-1);return[.
 // cada metade (ENTRA e SAI) tem sua faixa de chegada e sua faixa de saída. Quem descarregou sai pela faixa da própria metade; o único cruzamento é perto do portão, longe das baias
 let sepC={v:-1};function sep(f){if(sepC.v!==version)sepC={v:version};if(sepC[f]!==undefined)return sepC[f];let r=null;if(!FAC[f].shop&&extOf(f)>=100&&!temX(f)){const G=gatesOf(f),I=G.filter(podeEntrar),O=G.filter(podeSair);
   if(I.length===1&&O.length===1&&I[0]!==O[0]){const z=n=>n===FAC[f].node?0:gSide(n),si=z(I[0]),so=z(O[0]);r={si,so,H:Math.sign(si-so)};}}return sepC[f]=r;}
-const FORA_=66,DENT=9,ZSEP=118,ZPAD=108; // ZPAD: frente da vaga de espera; mais recuada, a carreta que vai para a baia passa sem encostar
+const FORA_=66,DENT=9,ZSEP=118,ZPAD=112; // ZPAD: frente da vaga de espera; mais recuada, a carreta que vai para a baia passa sem encostar
 const tronco=(Z,b,ent)=>{const h=Math.sign(b);return h*((h===Z.H)===ent?FORA_:DENT);};
 const chega=(Z,T,off)=>{if(!Z.si)return Math.abs(T-off)<1?[[0,off],[50,off]]:[[0,off],[3,off],...curve([4,off],[32,off],[26,T],[56,T],14)];const s=Z.si,a=LATG+s*off,r=Math.min(20,Math.abs(88*s-T)-5);return[[a,88*s],[a,T+s*r],...q90([a,T+s*r],[a,T],[a+r,T])];};
 const parte=(Z,T,off)=>{if(!Z.so)return Math.abs(T+off)<1?[[50,T],[0,-off]]:[[58,T],...curve([57,T],[28,T],[34,-off],[4,-off],14),[0,-off]];const s=Z.so,a=LATG-s*off,cruza=T*s<0;
@@ -1041,7 +1041,7 @@ const extOf=f=>extSeen[f]===undefined?extGoal(f):extSeen[f];
 // vagas dos dois lados do pátio grande. Do lado de um portão lateral só cabe caminhão curto, para a traseira não ficar na faixa de quem entra
 // frente da vaga de espera; no pátio grande fica mais à frente, para a traseira não encostar na faixa do portão lateral
 const zPad=f=>{const x=extOf(f);if(sep(f))return ZPAD;return x<100?x-10:x-3;};
-const PADB=[34,52,70,-34,-52,-70,28,47,-28,-47],padsOf=(f,len=25)=>{const Z=sep(f);if(Z){const lim=Math.max(...[[Z.si,1],[Z.so,-1]].map(([s,d])=>{if(!s)return 40;const e=(adj[xn(f,s)]||[])[0];return LATG+Math.max(...(e&&e.lanes>1?[9,27]:[9]).map(o=>s*d*o))+7.5;}));return ZPAD-len>lim?["q6","q7","q8","q9"]:[];}const x=extOf(f),n=x<40?0:x<70?1:x<100?2:3,o=[];if(x-10<len+8)return o;const L=temLat(f),ok=sg=>{const e=L&&(adj[xn(f,sg)]||[])[0];return!e||e.lanes<2&&len<=34;};
+const PADB=[34,52,70,-34,-52,-70,28,47,-28,-47],padsOf=(f,len=25)=>{const Z=sep(f);if(Z){const lim=Math.max(...[[Z.si,1],[Z.so,-1]].map(([s,d])=>{if(!s)return 40;const x=(adj[xn(f,s)]||[])[0],e=x&&(d>0?edges[x.b+">"+x.a]:x);return LATG+Math.max(...(e?todas(e).filter(l=>usaF(e,l)).map(l=>laneOff(e,l)):[9]).map(o=>s*d*o))+9.2;}));return ZPAD-len>lim?["q6","q7","q8","q9"]:[];}const x=extOf(f),n=x<40?0:x<70?1:x<100?2:3,o=[];if(x-10<len+8)return o;const L=temLat(f),ok=sg=>{const e=L&&(adj[xn(f,sg)]||[])[0];return!e||e.lanes<2&&len<=34;};
  if(ok(1))for(let i=0;i<n;i++)o.push("q"+i);if(x>=100&&ok(-1)){const e=(adj[FAC[f].node]||[])[0];for(const i of e&&e.lanes>1?[4,5]:[3,4,5])o.push("q"+i);}return o;};
 const padPath=(f,s,off)=>{const x=extOf(f),b=PADB[+s[1]],z=zPad(f);if(x<100)return[[0,off],[4,off],...curve([4,off],[z*.55,off],[z*.35,b],[z,b],12)];return[[0,off],[7,off],...curve([8,off],[42,off],[26,b],[61,b],14),[z,b]];}; // no pátio grande para reto: a traseira não sobra no caminho dos outros
 const latPad=(f,s,off,sg)=>{const b=PADB[+s[1]],g=LATG+sg*off,r=12;return[[g,88*sg],[g,b+sg*r],...q90([g,b+sg*r],[g,b],[g+r,b]),[zPad(f),b]];};
@@ -1097,7 +1097,8 @@ function clash(g,v,need,inn,skip,only,ign){for(const c of claims[g]||[]){if(c.v=
 // pátio com várias manobras ao mesmo tempo: quem começa depois só cruza um ponto quando quem começou antes já passou por ele.
 // devolve null se o caminho está ocupado por alguém parado; "min" é quanto o caminhão precisa conseguir andar para valer a pena sair
 function ordem(f,t,nt,need,s0,bk,min){const yl=[],rb=[];let first=1e9;
- for(const c of claims["Y"+f]||[]){const X=c.v;if(X===t||X.trip!==c.t)continue;const here=X.spotAt===f,back=X.s-X.len-1,rest=here?c.t.total-X.len-4:1e9,R=(t.r+X.r+2.4)**2,Q=c.pts.filter(q=>q[2]>=back),P=[];
+ for(const c of claims["Y"+f]||[]){const X=c.v;if(X===t||X.trip!==c.t)continue;const here=X.spotAt===f,back=X.s-X.len-1,rest=here?c.t.total-X.len-4:1e9,R=(t.r+X.r+2.4)**2,// parado de vez: conta o corpo de verdade (os círculos), não a ponta do para-choque
+  pz=here&&!X.nextRev&&arrived(X),q0=pz?X.s-X.len+X.r-1:back,q1=pz?X.s-X.r+1:2e9,Q=c.pts.filter(q=>q[2]>=q0&&(q[2]<=q1||q[2]>=1e9)),P=[];
   const test=p=>{let m=-1;for(const q of Q)if((p[0]-q[0])**2+(p[1]-q[1])**2<R){if(here&&!X.nextRev&&(q[2]>rest))return 2e9;const v=q[2]>=1e9||(here&&X.nextRev&&q[2]>rest)?1e9:q[2];if(v>m)m=v;}return m;};
   for(const p of need){const m=test(p);if(m<0)continue;if(m>1e9)return null;P.push([p[2],m]);if(p[2]<first)first=p[2];}
   let b=-1;for(const p of bk||[]){const m=test(p);if(m>1e9)return null;if(m>b)b=m;}
