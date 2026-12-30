@@ -1,11 +1,12 @@
 {
- "versao": 118,
+ "versao": 119,
  "casca": 6,
- "arquivo": "jogo-118.html",
- "tamanho": 580476,
- "sha256": "d0ff72beab607aa072dfeb73113ff176253b58de5fd37a9d27520a43aa97f585",
+ "arquivo": "jogo-119.html",
+ "tamanho": 585086,
+ "sha256": "cb475bd053e8e8939b4ce2cf90946cf5acd4543cf06aec432729dff612507b1a",
  "novidades": [
-  "Carretas voltam a sair da baia na Marcenaria"
+  "Rotatória: escolha a faixa dentro do anel",
+  "Fila na entrada da rotatória anda mais rápido"
  ],
  "apk": "https://raw.githubusercontent.com/brzndan/rota-e-carga-app/main/RotaECarga.apk"
 }
